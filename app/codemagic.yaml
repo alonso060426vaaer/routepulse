@@ -1,0 +1,69 @@
+# Alternativa a GitHub Actions: Codemagic (codemagic.io) compila iOS en Mac en la nube.
+# Plan gratuito con minutos de Mac al mes (revisa el límite vigente en su página de precios).
+# Variables: en Codemagic > App settings > Environment variables, grupo "routepulse" con API_URL.
+workflows:
+  android:
+    name: Android (.apk y .aab)
+    instance_type: linux_x2
+    max_build_duration: 45
+    environment:
+      flutter: 3.50.1
+      java: 21
+      groups:
+        - routepulse
+      # Si subes tu .jks en Codemagic (Code signing identities > Android) con la referencia "routepulse_key":
+      # android_signing:
+      #   - routepulse_key
+    scripts:
+      - flutter pub get
+      - flutter analyze
+      - dart test test/domain_test.dart test/contract_test.dart
+      - flutter build apk --release --dart-define=API_URL=$API_URL
+      - flutter build appbundle --release --dart-define=API_URL=$API_URL
+    artifacts:
+      - build/app/outputs/flutter-apk/*.apk
+      - build/app/outputs/bundle/release/*.aab
+
+  ios-sin-firma:
+    name: iOS .ipa sin firmar (sin cuenta de Apple)
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+    environment:
+      flutter: 3.50.1
+      xcode: latest
+      groups:
+        - routepulse
+    scripts:
+      - flutter pub get
+      - flutter build ios --release --no-codesign --dart-define=API_URL=$API_URL
+      - |
+        mkdir -p Payload
+        cp -R build/ios/iphoneos/Runner.app Payload/
+        zip -qry RoutePulsePro-sin-firma.ipa Payload
+    artifacts:
+      - RoutePulsePro-sin-firma.ipa
+
+  ios-testflight:
+    name: iOS firmado y a TestFlight (requiere Apple Developer)
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+    integrations:
+      app_store_connect: RoutePulse ASC   # clave API de App Store Connect agregada en Codemagic
+    environment:
+      flutter: 3.50.1
+      xcode: latest
+      groups:
+        - routepulse
+      ios_signing:
+        distribution_type: app_store
+        bundle_identifier: pe.routepulse.pro
+    scripts:
+      - flutter pub get
+      - xcode-project use-profiles
+      - flutter build ipa --release --export-options-plist=/Users/builder/export_options.plist --dart-define=API_URL=$API_URL
+    artifacts:
+      - build/ios/ipa/*.ipa
+    publishing:
+      app_store_connect:
+        auth: integration
+        submit_to_testflight: true

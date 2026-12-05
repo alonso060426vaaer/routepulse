@@ -1,0 +1,123 @@
+# Compila RoutePulse Pro en la nube de GitHub (gratis en repos públicos; en privados consume minutos del plan,
+# y los minutos de macOS cuentan x10).
+#  - android: .apk y .aab firmados (si cargaste los secretos de la clave) en Ubuntu.
+#  - ios: .ipa en una Mac de GitHub, SIN tener Mac. Sin cuenta de Apple Developer sale sin firmar;
+#    con los secretos de Apple sale firmado e instalable.
+#
+# Secretos (Settings > Secrets and variables > Actions):
+#   API_URL                      https://api.tuempresa.com/api/v1
+#   ANDROID_KEYSTORE_BASE64      la .jks en base64
+#   ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD
+#   IOS_CERT_P12_BASE64, IOS_CERT_PASSWORD, IOS_PROFILE_BASE64, IOS_TEAM_ID   (solo para .ipa firmado)
+name: Compilar RoutePulse Pro
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+env:
+  FLUTTER_VERSION: '3.50.1'
+
+jobs:
+  calidad:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+      - run: flutter pub get
+      - run: flutter analyze
+      - run: dart test test/domain_test.dart test/contract_test.dart
+
+  android:
+    needs: calidad
+    runs-on: ubuntu-latest
+    env:
+      HAS_KEY: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+      - name: Clave de firma de producción
+        if: env.HAS_KEY == 'true'
+        run: |
+          echo "${{ secrets.ANDROID_KEYSTORE_BASE64 }}" | base64 --decode > android/app/routepulse-release.jks
+          cat > android/key.properties <<EOF
+          storePassword=${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          keyPassword=${{ secrets.ANDROID_KEY_PASSWORD }}
+          keyAlias=${{ secrets.ANDROID_KEY_ALIAS }}
+          storeFile=routepulse-release.jks
+          EOF
+      - run: flutter pub get
+      - run: flutter build apk --release --dart-define=API_URL=${{ secrets.API_URL }}
+      - run: flutter build appbundle --release --dart-define=API_URL=${{ secrets.API_URL }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: routepulse-android
+          path: |
+            build/app/outputs/flutter-apk/app-release.apk
+            build/app/outputs/bundle/release/app-release.aab
+
+  ios:
+    needs: calidad
+    runs-on: macos-latest
+    env:
+      HAS_APPLE: ${{ secrets.IOS_CERT_P12_BASE64 != '' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+      - run: flutter pub get
+
+      # Sin cuenta de Apple: .ipa sin firmar (sirve para revisar que compila; para instalarlo hay que firmarlo).
+      - name: .ipa sin firmar
+        if: env.HAS_APPLE != 'true'
+        run: |
+          flutter build ios --release --no-codesign --dart-define=API_URL=${{ secrets.API_URL }}
+          mkdir -p Payload
+          cp -R build/ios/iphoneos/Runner.app Payload/
+          zip -qry RoutePulsePro-sin-firma.ipa Payload
+
+      # Con cuenta de Apple Developer: certificado + perfil -> .ipa instalable (ad-hoc / TestFlight).
+      - name: Instalar certificado y perfil
+        if: env.HAS_APPLE == 'true'
+        env:
+          P12: ${{ secrets.IOS_CERT_P12_BASE64 }}
+          P12_PASS: ${{ secrets.IOS_CERT_PASSWORD }}
+          PROFILE: ${{ secrets.IOS_PROFILE_BASE64 }}
+        run: |
+          KC=$RUNNER_TEMP/firma.keychain-db
+          security create-keychain -p "" "$KC"
+          security set-keychain-settings -lut 21600 "$KC"
+          security unlock-keychain -p "" "$KC"
+          echo "$P12" | base64 --decode > $RUNNER_TEMP/cert.p12
+          security import $RUNNER_TEMP/cert.p12 -P "$P12_PASS" -A -t cert -f pkcs12 -k "$KC"
+          security set-key-partition-list -S apple-tool:,apple: -k "" "$KC"
+          security list-keychain -d user -s "$KC"
+          mkdir -p ~/Library/MobileDevice/Provisioning\ Profiles
+          echo "$PROFILE" | base64 --decode > ~/Library/MobileDevice/Provisioning\ Profiles/routepulse.mobileprovision
+      - name: .ipa firmado
+        if: env.HAS_APPLE == 'true'
+        run: |
+          sed -i '' "s/TU_TEAM_ID/${{ secrets.IOS_TEAM_ID }}/" ios/ExportOptions.plist
+          flutter build ipa --release --export-options-plist=ios/ExportOptions.plist --dart-define=API_URL=${{ secrets.API_URL }}
+          cp build/ios/ipa/*.ipa RoutePulsePro.ipa
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: routepulse-ios
+          path: '*.ipa'

@@ -1,0 +1,140 @@
+{
+  "data": [
+    {
+      "id": 1,
+      "tracking_code": "RP-001001",
+      "sequence": 1,
+      "status": "delivered",
+      "customer": {
+        "name": "Rosa Quispe Mamani",
+        "phone": "959001201",
+        "document": "40007007"
+      },
+      "address": {
+        "line": "Calle Mercaderes 212",
+        "district": "Cercado",
+        "reference": "Frente a la farmacia",
+        "lat": -16.3984,
+        "lng": -71.5355
+      },
+      "packages": [
+        {
+          "code": "PKG-001001-1",
+          "description": "Bulto 1 de 1"
+        }
+      ],
+      "packages_count": 1,
+      "cod_amount": null,
+      "notes": null,
+      "time_window": {
+        "from": "2026-12-01T09:00:00-05:00",
+        "to": "2026-12-01T11:00:00-05:00"
+      },
+      "delivered_at": "2026-12-01T16:16:04-05:00",
+      "updated_at": "2026-12-01T16:18:04-05:00"
+    },
+    {
+      "id": 2,
+      "tracking_code": "RP-001002",
+      "sequence": 2,
+      "status": "incident",
+      "customer": {
+        "name": "Jorge Salas Pinto",
+        "phone": "959001202",
+        "document": "40007014"
+      },
+      "address": {
+        "line": "Av. Ejército 710, of. 302",
+        "district": "Yanahuara",
+        "reference": "Edificio azul, tercer piso",
+        "lat": -16.3907,
+        "lng": -71.5442
+      },
+      "packages": [
+        {
+          "code": "PKG-001002-1",
+          "description": "Bulto 1 de 2"
+        },
+        {
+          "code": "PKG-001002-2",
+          "description": "Bulto 2 de 2"
+        }
+      ],
+      "packages_count": 2,
+      "cod_amount": 150.5,
+      "notes": "Cobrar en efectivo o Yape.",
+      "time_window": {
+        "from": "2026-12-01T11:00:00-05:00",
+        "to": "2026-12-01T13:00:00-05:00"
+      },
+      "delivered_at": null,
+      "updated_at": "2026-12-01T16:18:05-05:00"
+    },
+    {
+      "id": 3,
+      "tracking_code": "RP-001003",
+      "sequence": 3,
+      "status": "pending",
+      "customer": {
+        "name": "Miguel Chávez Ruiz",
+        "phone": "959001203",
+        "document": "40007021"
+      },
+      "address": {
+        "line": "Urb. La Rinconada B-14",
+        "district": "Cerro Colorado",
+        "reference": "Casa de dos pisos, rejas negras",
+        "lat": -16.368,
+        "lng": -71.5612
+      },
+      "packages": [
+        {
+          "code": "PKG-001003-1",
+          "description": "Bulto 1 de 1"
+        }
+      ],
+      "packages_count": 1,
+      "cod_amount": null,
+      "notes": null,
+      "time_window": {
+        "from": "2026-12-01T13:00:00-05:00",
+        "to": "2026-12-01T15:00:00-05:00"
+      },
+      "delivered_at": null,
+      "updated_at": "2026-12-01T16:18:01-05:00"
+    },
+    {
+      "id": 4,
+      "tracking_code": "RP-001004",
+      "sequence": 4,
+      "status": "pending",
+      "customer": {
+        "name": "Andrea Valdivia León",
+        "phone": "959001204",
+        "document": "40007028"
+      },
+      "address": {
+        "line": "Av. Dolores 305",
+        "district": "José Luis Bustamante y Rivero",
+        "reference": "Al costado del grifo",
+        "lat": -16.4223,
+        "lng": -71.5225
+      },
+      "packages": [
+        {
+          "code": "PKG-001004-1",
+          "description": "Bulto 1 de 1"
+        }
+      ],
+      "packages_count": 1,
+      "cod_amount": 45,
+      "notes": "Cobrar en efectivo o Yape.",
+      "time_window": {
+        "from": "2026-12-01T15:00:00-05:00",
+        "to": "2026-12-01T17:00:00-05:00"
+      },
+      "delivered_at": null,
+      "updated_at": "2026-12-01T16:18:01-05:00"
+    }
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "token": "<jwt-quitado>",
+  "token_type": "Bearer",
+  "expires_at": "2026-12-08T21:18:02+00:00",
+  "user": {
+    "id": 2,
+    "name": "Luis Conductor",
+    "email": "conductor1@routepulse.test",
+    "role": "driver",
+    "phone": "959000101",
+    "vehicle_plate": "V2A-481",
+    "company": "RoutePulse Demo"
+  }
+}
