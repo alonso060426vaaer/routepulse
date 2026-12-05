@@ -1,0 +1,2 @@
+app/web/sqflite_sw.js linguist-vendored
+app/web/sqlite3.wasm linguist-vendored
